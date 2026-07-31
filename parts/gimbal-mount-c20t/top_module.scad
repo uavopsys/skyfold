@@ -17,6 +17,7 @@ include <../../libs/eazl.scad>
 $fn = 60;
 
 // --- Frame standoff specs ---
+GIMBAL_DYNAMIC_LENGTH = 0;           // stretches the plate front-to-back — cascades into GM2_PLATE_D, BACK_STEP_Y, FRONT_STEP_Y, TOP_HOLE_Y_CENTER, FRONT_CURVE_R, O4_CHANNEL_H
 STANDOFF_BASE_INNER_SPACING = 56;    // 56mm inside-to-inside
 STANDOFF_BASE_DIAMETER = 5.2;        // M3 + clearance
 STANDOFF_BASE_HEIGHT = 26;           // 26mm — the actual standoff hardware height (DO NOT change to lift gimbal — use GIMBAL_RISE)
@@ -31,25 +32,25 @@ TRI_CORNER_R = 5;
 GIMBAL_RISE     = 52;                                      // additional height above standoff platform for the gimbal mount
 SHELF_THICKNESS = 6;                                       // thickness of the front shelf where gimbal hangs
 GM2_PLATE_W     = STANDOFF_BASE_INNER_SPACING + (2*STANDOFF_BASE_DIAMETER) + 6;  // plate width (X)
-GM2_PLATE_D     = 120;                                     // plate depth (Y)
+GM2_PLATE_D     = 120 + GIMBAL_DYNAMIC_LENGTH;              // plate depth (Y)
 GM2_PLATE_H     = STANDOFF_BASE_HEIGHT + GIMBAL_RISE;      // total plate height (= 26 + rise)
 GM2_TOP_R       = 12;                                      // top edge rounding radius (curve top to sides)
 
 // --- Stepped cuts (back platform / riser / front shelf) ---
 // Standoffs sit at world Y = 0; BACK_STEP_Y is distance from standoff to mast.
 // MUST be at least 15mm to clear the drone body. Currently 20mm.
-BACK_STEP_Y    = 30;     // world Y where the back cube ends (riser starts) — keep >= 15
-FRONT_STEP_Y   = 45;     // world Y where the front cube starts (riser ends)
+BACK_STEP_Y    = 30 + GIMBAL_DYNAMIC_LENGTH;     // world Y where the back cube ends (riser starts) — keep >= 15
+FRONT_STEP_Y   = 45 + GIMBAL_DYNAMIC_LENGTH;     // world Y where the front cube starts (riser ends)
 STEP_FILLET_R  = 8;      // smooth fillet radius at the two concave corners
 
 // --- CT20D gimbal mounting holes (4x M2, copied from ct20d_gimbal.scad) ---
 TOP_HOLE_D = 2.2;                    // M2 + clearance (CT20D)
 TOP_HOLE_X_SPACING = 41;             // X distance c2c (was GIMBAL_HOLE_Y in CT20D)
 TOP_HOLE_Y_SPACING = 8.5;            // Y distance c2c (was GIMBAL_HOLE_X in CT20D)
-TOP_HOLE_Y_CENTER = 75;              // Y offset of the 4-hole pattern center
+TOP_HOLE_Y_CENTER = 75 + GIMBAL_DYNAMIC_LENGTH;  // Y offset of the 4-hole pattern center
 
 // --- Front curve cut (intersection with a cylinder, like CT20D) ---
-FRONT_CURVE_R       = 80;   // cylinder radius — bigger = gentler curve
+FRONT_CURVE_R       = 80 + GIMBAL_DYNAMIC_LENGTH;  // cylinder radius — bigger = gentler curve
 FRONT_CURVE_Y_WORLD = 20;   // cylinder center Y in world coords (in front of M3, behind front edge)
 
 // --- Back cover (the piece that was cut away by back_step_cut) ---
@@ -101,9 +102,9 @@ MTF01P_HOLDER_Z  = MTF01P_HEIGHT;      // Z position (world) — tune after firs
 
 // --- DJI O4 Pro mounting shelf (integrated into the back cover floor) ---
 O4_SHELF_W = BACK_COVER_W;                    // shelf width (X) — matches back cover
-O4_SHELF_D = BACK_COVER_H;                    // shelf depth (Y) — full length of back cover
+O4_SHELF_D = BACK_COVER_H - GIMBAL_DYNAMIC_LENGTH;  // shelf depth (Y) — pinned to the baseline cover length, not stretched by GIMBAL_DYNAMIC_LENGTH
 O4_SHELF_T = SHELF_THICKNESS / 2;             // shelf thickness (Z)
-O4_SHELF_Y = BACK_STEP_Y - BACK_COVER_H/2;    // Y center — centered in back cover span
+O4_SHELF_Y = (BACK_STEP_Y - GIMBAL_DYNAMIC_LENGTH) - O4_SHELF_D/2;  // Y center — anchored to the baseline back-platform position; stays put when the plate stretches (antenna cables are too short to follow it)
 O4_SHELF_Z = STANDOFF_BASE_HEIGHT + 4.5;      // Z center
 
 // --- DJI O4 Pro antenna holder (imported STL, sits on the shelf in the back chamber) ---
@@ -156,7 +157,7 @@ O4_OPENING_Z_START = 0;     // Z where the opening starts (plate bottom)
 // --- DJI O4 Pro channel cut (runs front-to-back through the riser for unit positioning) ---
 O4_CHANNEL_W = 50;                           // channel width (X)
 O4_CHANNEL_D = 200;                          // channel depth (Y) — oversized to cut full length
-O4_CHANNEL_H = 40;                           // channel height (Z)
+O4_CHANNEL_H = 40 + GIMBAL_DYNAMIC_LENGTH;   // channel height (Z)
 O4_CHANNEL_Y = 10;                           // Y center
 O4_CHANNEL_Z = STANDOFF_BASE_HEIGHT + 4.5;  // Z center (sits just above back platform)
 
@@ -616,7 +617,7 @@ color("SteelBlue", 0.7)
     }
 
 
-seperate_z = 23;
+seperate_z = 3;
 seperate_y = -seperate_z;
 
     // Back cover — shell behind the mast, flush with main plate (rounded back corners)
