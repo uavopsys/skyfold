@@ -17,7 +17,7 @@ include <../../libs/eazl.scad>
 $fn = 60;
 
 // --- Frame standoff specs ---
-GIMBAL_DYNAMIC_LENGTH = 0;           // stretches the plate front-to-back — cascades into GM2_PLATE_D, BACK_STEP_Y, FRONT_STEP_Y, TOP_HOLE_Y_CENTER, FRONT_CURVE_R, O4_CHANNEL_H
+GIMBAL_DYNAMIC_LENGTH = 40;           // stretches the plate front-to-back — cascades into GM2_PLATE_D, BACK_STEP_Y, FRONT_STEP_Y, TOP_HOLE_Y_CENTER, FRONT_CURVE_R, O4_CHANNEL_H
 STANDOFF_BASE_INNER_SPACING = 56;    // 56mm inside-to-inside
 STANDOFF_BASE_DIAMETER = 5.2;        // M3 + clearance
 STANDOFF_BASE_HEIGHT = 26;           // 26mm — the actual standoff hardware height (DO NOT change to lift gimbal — use GIMBAL_RISE)
@@ -68,25 +68,9 @@ BACK_COVER_W      = GM2_PLATE_W;       // X width (default = match main plate; r
 BACK_COVER_WALL   = 3;   // wall thickness (default = SHELF_THICKNESS)
 BACK_COVER_TOP_R  = GM2_TOP_R;         // top corner rounding (smaller = more usable interior, thinner walls possible)
 
-// --- SMA antenna holes (side walls, near back corners, angled toward the rear) ---
-// 9mm diameter matches SMA_ANTENNA_RADIUS = 4.5 from the sama_series config.
-// Two angles control the cylinder axis:
-//   SMA_HOLE_ANGLE = yaw in X-Y (0 = straight sideways, positive = swoop back)
-//   SMA_HOLE_PITCH = pitch in X-Z (0 = horizontal, positive = antenna points up)
-// Both sides are mirrored automatically.
-SMA_HOLE_D           = 7;            // SMA connector hole diameter
-SMA_HOLE_ANGLE       = 0;            // yaw — degrees of rear tilt
-SMA_HOLE_PITCH       = 90;           // pitch — degrees of up tilt
-SMA_HOLE_Y_FROM_BACK = 10;            // Y offset from the cover's back edge
-SMA_HOLE_Z_FROM_BOT  = GIMBAL_RISE/2; // Z offset from the cover bottom
-SMA_HOLE_X_INSET     = 20;           // inward X offset from the side wall (increase to pull holes toward center)
-
 // --- Back cover wire pass-through (cuts through the front wall) ---
-WIRE_CUT_W = 62;   // width (X)
 WIRE_CUT_L = 95;   // length (Y)
-WIRE_CUT_H = 40;   // height (Z)
 WIRE_CUT_Y = 20;   // Y center position
-WIRE_CUT_Z = 49;   // Z center position
 
 // --- MTF01P lidar holder (copied from sama_series/gps_holders.scad) ---
 // Uses the same eazl holder() module. Defaults match the original MTF01P tray.
@@ -118,9 +102,6 @@ DJI_HOLDER_ROT = [0, 0, 0];                             // [pitch, roll, yaw]
 DJI_ANT_BODY_D   = 3.5;   // antenna body diameter (mm)
 DJI_ANT_HOLD_L   = 30;    // length of antenna body held
 DJI_ANT_WALL     = 3;     // socket wall thickness
-DJI_ANT_BASE_W   = 20;    // mounting base width  (along local X)
-DJI_ANT_BASE_L   = 20;    // mounting base length (along local Y)
-DJI_ANT_BASE_H   = 3;     // mounting base thickness
 
 // placement (one side — other will be mirrored)
 DJI_ANT_X        = 20;    // X position
@@ -129,14 +110,6 @@ DJI_ANT_Z        = 70;     // Z position
 DJI_ANT_TILT     = 0;     // pitch (rotation around X) — outward lean
 DJI_ANT_YAW      = 0;     // yaw   (rotation around Z) — rotate around vertical
 DJI_ANT_ROLL     = 15;     // roll  (rotation around Y) — rotate socket-axis
-
-// --- Back cover side vents (turbo-style angled slots for air intake) ---
-VENT_COUNT     = 5;     // number of slots per side
-VENT_LENGTH    = 28;    // slot length (along Y)
-VENT_HEIGHT    = 3;     // slot height (along Z)
-VENT_ANGLE     = 20;    // tilt angle of each slot in Y-Z (turbo look)
-VENT_Z_MARGIN  = 8;     // Z margin from top and bottom of cover to the vent area
-VENT_Y_OFFSET  = 0;     // shift the vent group along Y (0 = centered in the cover)
 
 // --- Back cover mounting screws (M3, aligned with the frame standoffs) ---
 // Screw passes from top of cover straight down into the standoff below.
@@ -174,32 +147,6 @@ CUT_PLATE_Z = 0;                                  // Z position
 // =============================================================================
 // MODULES
 // =============================================================================
-
-// Triangle base — exact copy from o4pro_cage_mount
-module tri_base(inner_spacing, diameter, height, corner_r=TRI_CORNER_R) {
-    center_x = (inner_spacing)/2 + 2*1.5 - 0.1;
-    side = center_x * 2;
-    tri_h = side * sqrt(3) / 2;
-
-    v1 = [-center_x, 0];
-    v2 = [ center_x, 0];
-    v3 = [0, tri_h];
-
-    difference() {
-        linear_extrude(height=height)
-            offset(r=corner_r)
-                offset(delta=-corner_r)
-                    polygon(points=[v1, v2, v3]);
-
-        // Left standoff hole (negated due to triangle's 180° rotation in assembly)
-        translate([-STANDOFF_X_LEFT, 0, -1])
-            cylinder(h=height+2, d=diameter, $fn=30);
-
-        // Right standoff hole
-        translate([-STANDOFF_X_RIGHT, 0, -1])
-            cylinder(h=height+2, d=diameter, $fn=30);
-    }
-}
 
 // gm2_plate — rectangular box with rounded top edges (curves down to sides).
 // The curved top is external/cosmetic. The plate is a hull of a flat bottom
@@ -255,23 +202,6 @@ module back_step_cut() {
         cube([XW, YHI, GM2_PLATE_H + 50]);
 }
 
-// SMA cutter bodies — two long cylinders that pierce the side walls near the
-// back corners of the cover. Each cylinder is rotated around Z by
-// (-side * SMA_HOLE_ANGLE) so its axis tilts backward (toward -Y) on the
-// outside of the wall. Used both to subtract holes from the cover AND
-// rendered in the assembly (semi-transparent) so you can see the cut bodies.
-module sma_cutters() {
-    Y_BACK_LOCAL = BACK_STEP_Y - BACK_COVER_H;
-    Z_BOT_LOCAL  = STANDOFF_BASE_HEIGHT;
-    for (side = [-1, 1])
-        translate([side * (BACK_COVER_W/2 - SMA_HOLE_X_INSET),
-                   Y_BACK_LOCAL + SMA_HOLE_Y_FROM_BACK,
-                   Z_BOT_LOCAL + SMA_HOLE_Z_FROM_BOT])
-            rotate([0, 0, -side * SMA_HOLE_ANGLE])         // yaw: swoop back
-                rotate([0, 90 - side * SMA_HOLE_PITCH, 0]) // pitch: 90° to X + up tilt
-                    cylinder(h = 100, d = SMA_HOLE_D, center = true, $fn = 40);
-}
-
 // Back cover — this is literally the portion of the ORIGINAL (uncut) plate
 // body that the back_step_cut removed, hollowed into a shell with walls on
 // back/top/left/right and open at the front (mast side) and bottom.
@@ -320,6 +250,9 @@ module back_cover() {
             o4_shelf();
         }
 
+        // openning for cables to come through from frame to camera
+        translate([0,GIMBAL_DYNAMIC_LENGTH,30])  cube(20,center=true);
+        
         // Inner cavity — same 2D profile offset inward by WALL (uniform wall
         // thickness, follows the curved top). Extruded along Y from
         // Y_BACK + WALL (back wall) to Y_FRONT + 10 (extended past the front
@@ -618,7 +551,7 @@ color("SteelBlue", 0.7)
 
 
 seperate_z = 3;
-seperate_y = -seperate_z;
+seperate_y = 0;
 
     // Back cover — shell behind the mast, flush with main plate (rounded back corners)
 color("SteelBlue", 0.7)
@@ -682,3 +615,6 @@ module antenna_assembly() {
         translate([DJI_ANT_X, DJI_ANT_LOCAL_Y, 0])
             dji_antenna_holder();
 }
+
+
+
