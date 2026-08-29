@@ -157,6 +157,72 @@ module standoff(
 } //end module
 
 
+//====================================================================
+// MODULE: round_holder()
+//====================================================================
+// Creates a cylindrical cup-shaped holder — a round plate (floor)
+// with a wall rising around it, open at the top. A hole through the
+// center of the floor lets a cable/connector pass through
+// (e.g., an SMA pigtail feeding a GNSS antenna puck seated inside).
+//
+// PARAMETERS:
+// - diameter   : Inner cavity diameter (the puck/antenna diameter)
+// - height     : Inner cavity height (wall height above the floor)
+// - thickness  : Wall thickness — used for both the side wall and
+//                the floor
+// - hole_d     : Diameter of the center hole through the floor,
+//                for the SMA cable/connector to pass through
+// - spacing    : 3D-print fit clearance added to the cavity diameter
+//
+// FEATURES:
+// - Round cavity, open at the top, floor at Z=0
+// - Centered SMA cable pass-through hole in the floor
+// - Uniform wall thickness on the side wall and the floor
+//
+// EXAMPLE USE CASES:
+// - round_holder(diameter=18, height=12, thickness=2, hole_d=6.5)
+//   to cradle a GNSS puck antenna with an SMA pigtail routed through
+//   the base.
+//
+// - round_holder(...) { hull() { <wall pad>; cylinder(r=outer_r, h=outer_h); } }
+//   pass a reinforcement solid (e.g. a gusset hulled against the
+//   holder's own outer cylinder) as a child to weld the holder to a
+//   neighboring structure. It's unioned in before the cavity/hole is
+//   cut, so the cavity stays open no matter how much it overlaps.
+//
+// NOTE:
+// Centered at origin on X/Y; floor sits at Z=0, cavity opens upward.
+//====================================================================
+module round_holder(
+    diameter=18,
+    height=12,
+    thickness=2,
+    hole_d=6.5,
+    spacing=0.1
+    ) {
+
+    outer_r = diameter/2 + thickness;
+    inner_r = diameter/2 + spacing;
+    outer_h = height + thickness;
+
+    difference() {
+        // Outer cup, plus any reinforcement passed in as a child
+        union() {
+            cylinder(r=outer_r, h=outer_h, $fn=80);
+            children();
+        }
+
+        // Inner cavity, open at the top
+        translate([0, 0, thickness])
+            color("red") cylinder(r=inner_r, h=height + 1, $fn=80);
+
+        // Center hole through the floor for the SMA cable
+        translate([0, 0, -1])
+            color("red") cylinder(d=hole_d, h=thickness + 2, $fn=40);
+    }
+} //end module
+
+
 module stackable_slider(
     inner_spacing = 5, // inner spacing between spacers
     diameter = 5, // outer diameter of standoff
